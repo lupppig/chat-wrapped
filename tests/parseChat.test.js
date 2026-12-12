@@ -21,6 +21,29 @@ const ANDROID_MDY = [
   `line four`,
 ].join('\n') + '\n';
 
+describe('detectFormat bestGuess (never asks the user)', () => {
+  const today = new Date(Date.UTC(2026, 11, 12));
+  it('prefers the reading where messages are close together', () => {
+    // 12/4 then 12/12: month-first is 4 Dec -> 12 Dec (8 days), day-first is 12 Apr -> 12 Dec (8 months).
+    const f = detectFormat([`[12/4/26, 9:40:32 PM] Ada: hi`, `[12/12/26, 4:12:15 PM] Bo: hey`], { today });
+    expect(f.dateOrder).toBe('ambiguous');
+    expect(f.bestGuess).toBe('MDY');
+  });
+  it('rules out dates in the future', () => {
+    // 1/12/26: day-first is 1 Dec 2026 (past), month-first is 12 Jan (past); 11/12/26 vs 12/11/26...
+    const f = detectFormat(['3/11/26, 10:00 - A: x'], { today: new Date(Date.UTC(2026, 3, 1)) });
+    // day-first = 3 Nov 2026 (future), month-first = 11 Mar 2026 (past)
+    expect(f.bestGuess).toBe('MDY');
+  });
+  it('falls back to the clock style', () => {
+    expect(detectFormat(['5/5/26, 10:00 - A: x'], { today }).bestGuess).toBe('DMY');
+    expect(detectFormat(['5/5/26, 10:00 AM - A: x'], { today }).bestGuess).toBe('MDY');
+  });
+  it('keeps proven orders', () => {
+    expect(detectFormat(['13/01/2025, 21:05 - Ada: hi'], { today }).bestGuess).toBe('DMY');
+  });
+});
+
 describe('detectFormat', () => {
   it('detects month-first when the second number exceeds 12', () => {
     const f = detectFormat(splitLines(ANDROID_MDY));

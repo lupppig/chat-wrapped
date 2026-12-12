@@ -14,13 +14,14 @@ export function titleFor(stats, me, chatName) {
   return you ? `You & ${who(other, me)}` : `${who(a)} & ${who(b)}`;
 }
 
-export default function PackRip({ theme, stats, me, chatName, onOpen }) {
+export default function PackRip({ theme, stats, me, chatName, onOpen, onFirstTap }) {
   const [rips, setRips] = useState(0);
   const [shake, setShake] = useState(0);
   const [open, setOpen] = useState(false);
   const drag = useRef(null);
 
   const finish = () => {
+    onFirstTap?.();
     setRips(RIPS);
     setOpen(true);
     if (navigator.vibrate) navigator.vibrate([20, 30, 40]);
@@ -31,6 +32,7 @@ export default function PackRip({ theme, stats, me, chatName, onOpen }) {
     if (open) return;
     const n = rips + 1;
     if (n >= RIPS) { finish(); return; }
+    onFirstTap?.(); // sound can only start from a tap, so the first rip starts the music
     setRips(n);
     setShake((k) => k + 1);
     if (navigator.vibrate) navigator.vibrate(15);

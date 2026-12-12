@@ -1,17 +1,21 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { themeBg } from '@/lib/themes';
+import { slideToFile } from '@/lib/share/slides';
+import { shareFiles } from '@/lib/share/share';
 
 const DEFAULT_MS = 6500;
 const HOLD_MS = 220;
 
 // Full-screen story. Tap right = next, tap left = back, hold = pause, swipe left/right, arrow keys.
 // beats: [{ id, render: () => JSX, ms?, interactive? }]. Interactive beats wait for a tap on "Next".
-export default function Story({ beats, theme, onDone, onClose }) {
+export default function Story({ beats, theme, muted, onToggleMute, onDone, onClose }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const press = useRef(null);
+  const [slideFile, setSlideFile] = useState(null); // { id, file } for the current beat
+  const [toast, setToast] = useState('');
   const last = beats.length - 1;
   const beat = beats[i];
   const ms = beat?.ms ?? DEFAULT_MS;
@@ -34,6 +38,28 @@ export default function Story({ beats, theme, onDone, onClose }) {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [i, paused, auto, ms, next]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Draw the current slide as an image in the background, so Share works instantly
+  // (iOS only allows the share sheet straight from a tap, not after waiting on a render).
+  useEffect(() => {
+    const b = beats[i];
+    if (!b?.slide) return undefined;
+    let alive = true;
+    setSlideFile(null);
+    const t = setTimeout(async () => {
+      const file = await slideToFile(b.slide, { theme, host: window.location.host, bgIndex: b.bg ?? i, name: `chat-wrapped-${b.id}.png` });
+      if (alive && file) setSlideFile({ id: b.id, file });
+    }, 150);
+    return () => { alive = false; clearTimeout(t); };
+  }, [i, beats, theme]);
+
+  const shareSlide = async () => {
+    if (!slideFile || slideFile.id !== beat.id) return;
+    setPaused(true);
+    const how = await shareFiles([slideFile.file]);
+    if (how === 'downloaded') { setToast('Saved to your phone 📥'); setTimeout(() => setToast(''), 2200); }
+    setPaused(false);
+  };
 
   // Pause when the tab is hidden
   useEffect(() => {
@@ -91,7 +117,13 @@ export default function Story({ beats, theme, onDone, onClose }) {
         </div>
         <div className="story-top">
           <span className="muted">{theme.emoji} {theme.label}</span>
-          <span>
+          <span className="story-actions">
+            {beat.slide && (
+              <button aria-label="Share this slide" onClick={shareSlide} disabled={!slideFile || slideFile.id !== beat.id}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+              </button>
+            )}
+            <button aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={onToggleMute}>{muted ? '🔇' : '🔊'}</button>
             <button aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? '▶' : '❚❚'}</button>
             <button aria-label="Skip to your card" onClick={onClose}>✕</button>
           </span>
@@ -99,7 +131,7 @@ export default function Story({ beats, theme, onDone, onClose }) {
         <div key={beat.id} className="beat" aria-live="polite">
           {beat.render({ next })}
         </div>
-        {paused && <div className="paused-hint">Paused</div>}
+        {toast ? <div className="paused-hint" role="status">{toast}</div> : paused && <div className="paused-hint">Paused</div>}
       </div>
     </div>
   );

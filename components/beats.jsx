@@ -1,16 +1,19 @@
 'use client';
 // The story, beat by beat. A beat only appears when the chat has enough data for it.
 import { num, pct, shortDate, longDate, hourLabel, duration, who, whoLower, wordsAsBooks, weekday, monthName } from '@/lib/format';
-import { archetype, vibeScore, awards, quiz } from '@/lib/stats/insights';
+import { archetype, vibeScore, awards, quiz, vibeMeters } from '@/lib/stats/insights';
 import { titleFor } from './PackRip';
+import { slideFor } from '@/lib/share/slides';
 import { Counter, SplitBar, Clock, Calendar, Quiz } from './bits';
 
 const d = (s) => ({ '--d': `${s}s` });
 
 export function buildBeats({ stats, me, theme, chatName }) {
-  return stats.isGroup || stats.people.length > 2
+  const beats = stats.isGroup || stats.people.length > 2
     ? squadBeats({ stats, me, theme, chatName })
     : duoBeats({ stats, me, theme, chatName });
+  // Each beat also gets a shareable slide (same content, real names, drawn on a canvas).
+  return beats.map((b) => ({ ...b, slide: slideFor(b.id, { stats, theme, chatName }) }));
 }
 
 // ---------- shared beats ----------
@@ -100,10 +103,42 @@ function calendarBeat(stats, theme, line) {
   };
 }
 
+function vibeBeat(stats, theme) {
+  const v = vibeMeters(stats, theme.id);
+  if (!v) return null;
+  const [c0, c1, c2] = v.aura.colors;
+  return {
+    id: 'vibe', ms: 8500,
+    render: () => (
+      <div>
+        <div className="kicker r">The vibe check</div>
+        <div className="aura-row r" style={d(0.2)}>
+          <div className="aura" style={{ '--a': c0, '--b': c1, '--c': c2 }} aria-hidden="true"><i /></div>
+          <div>
+            <div className="small muted">Your chat&apos;s aura</div>
+            <h2 className="display" style={{ fontSize: 38, lineHeight: 1 }}>{v.aura.name}</h2>
+            <div className="chem">Chemistry <b><Counter value={v.chemistry} ms={1600} /></b>/100</div>
+          </div>
+        </div>
+        <div className="meters">
+          {v.meters.map((m, k) => (
+            <div key={m.id} className="meter r" style={d(0.6 + k * 0.35)}>
+              <div className="meter-top"><span>{m.emoji} {m.label}</span><b><Counter value={m.score} ms={1300} /><i>/100</i></b></div>
+              <div className="meter-track"><span style={{ '--w': `${m.score}%`, '--d': `${0.8 + k * 0.35}s`, background: `linear-gradient(90deg, ${c0}, ${c1}, ${c2})` }} /></div>
+              <div className="meter-line">{m.line}</div>
+            </div>
+          ))}
+        </div>
+        {v.lead && <p className="lead r" style={{ ...d(1.9), marginTop: 14 }}><b>{who(v.lead)}</b> brings most of the {v.top.label.toLowerCase()} energy. {v.top.emoji}</p>}
+      </div>
+    ),
+  };
+}
+
 function signatureBeat(stats, title) {
-  const words = stats.signatureWords.slice(0, 3);
+  const words = stats.signatureWords.slice(0, 5);
   if (!words.length) return null;
-  const sizes = [58, 42, 32];
+  const sizes = [58, 44, 36, 30, 26];
   return {
     id: 'words',
     render: () => (
@@ -117,7 +152,7 @@ function signatureBeat(stats, title) {
             </div>
           ))}
         </div>
-        <p className="small muted r" style={{ ...d(1.3), marginTop: 22 }}>Only you can see this. It&apos;s not on the share card unless you turn on Spicy.</p>
+        <p className="small muted r" style={{ ...d(1.8), marginTop: 22 }}>Only you can see this. It&apos;s not on the share card unless you turn on Spicy.</p>
       </div>
     ),
   };
@@ -368,7 +403,8 @@ function duoBeats({ stats, me, theme, chatName }) {
     }
   }
 
-  beats.push(signatureBeat(stats, theme.id === 'couples' ? 'Words only you two understand' : 'Your chat\'s favourite words'));
+  beats.push(signatureBeat(stats, theme.id === 'couples' ? 'Your most used words' : 'Your chat\'s most used words'));
+  beats.push(vibeBeat(stats, theme));
   beats.push(naijaBeat(stats));
 
   const qs = B ? quiz(stats, 3) : [];
@@ -498,7 +534,8 @@ function squadBeats({ stats, me, theme, chatName }) {
     });
   }
 
-  beats.push(signatureBeat(stats, 'The group\'s favourite words'));
+  beats.push(signatureBeat(stats, 'The group\'s most used words'));
+  beats.push(vibeBeat(stats, theme));
   beats.push(naijaBeat(stats));
   beats.push(archetypeBeat(stats, null));
   beats.push(finaleBeat(stats, theme, <><span className="accent">{num(t.activeDays)} days</span> of noise, together.</>));

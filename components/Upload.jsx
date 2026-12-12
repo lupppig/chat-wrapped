@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import HowToVideo from './HowToVideo';
 
 const GUIDES = {
   ios: [
@@ -26,7 +27,7 @@ const GUIDES = {
 };
 
 // We only use this to show the right export steps. The app works the same everywhere.
-function detectPlatform() {
+export function detectPlatform() {
   if (typeof navigator === 'undefined') return 'other';
   const ua = navigator.userAgent || '';
   if (/android/i.test(ua)) return 'android';
@@ -56,6 +57,8 @@ export default function Upload({ theme, error, onFile, onBack }) {
           ? 'Export your group chat from WhatsApp. Here\'s how:'
           : 'Export your chat with them from WhatsApp. Here\'s how:'}
       </p>
+
+      {platform && <HowToVideo platform={platform} />}
 
       <div className="card" style={{ minHeight: 120 }}>
         {platform && <ol className="steps">{GUIDES[platform].map((s, i) => <li key={`${platform}-${i}`}><span>{s}</span></li>)}</ol>}

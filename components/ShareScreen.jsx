@@ -1,17 +1,31 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { drawCard, canvasToFile, cardTitle } from '@/lib/share/card';
+import { slideToFile } from '@/lib/share/slides';
+import { recordStory, videoSupport, videoSlides, SECONDS_PER_SLIDE } from '@/lib/share/video';
+import { shareFiles, canShareFiles, downloadFile } from '@/lib/share/share';
 
-export default function ShareScreen({ theme, stats, me, chatName, onReplay, onStartOver }) {
+export default function ShareScreen({ theme, stats, me, chatName, beats, muted, onToggleMute, music, onReplay, onStartOver }) {
   const [spicy, setSpicy] = useState(false);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [canShareFiles, setCanShareFiles] = useState(false);
+  const [canShare, setCanShare] = useState(false);
   const [note, setNote] = useState('');
   const canvas = useRef(null);
 
+  // Video
+  const [mp4, setMp4] = useState(null);           // null until checked, false when unsupported
+  const [video, setVideo] = useState(null);       // { file, url }
+  const [recording, setRecording] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  // Slides
+  const [slides, setSlides] = useState([]);       // [{ id, file, url }]
+
+  const flash = (msg) => { setNote(msg); setTimeout(() => setNote(''), 3500); };
+
   // Draw the card ahead of time. iOS only allows navigator.share() straight from a tap,
-  // so the file must be ready before the user presses Share.
+  // so every file must be ready before the user presses Share.
   useEffect(() => {
     let alive = true;
     let url;
@@ -24,31 +38,43 @@ export default function ShareScreen({ theme, stats, me, chatName, onReplay, onSt
       url = URL.createObjectURL(f);
       setFile(f);
       setPreview(url);
-      setCanShareFiles(!!navigator.canShare?.({ files: [f] }));
+      setCanShare(canShareFiles([f]));
     })();
     return () => { alive = false; if (url) URL.revokeObjectURL(url); };
   }, [stats, me, theme, chatName, spicy]);
 
-  const download = () => {
-    if (!preview) return;
-    const a = document.createElement('a');
-    a.href = preview;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setNote('Saved. Open WhatsApp → Updates → add to your Status.');
-  };
+  useEffect(() => { setMp4(!!videoSupport()); }, []);
 
-  const share = async () => {
-    if (!file) return;
-    if (!canShareFiles) { download(); return; }
-    try {
-      await navigator.share({ files: [file] });
-      setNote('');
-    } catch (err) {
-      if (err?.name !== 'AbortError') download();
-    }
+  // Every slide as an image (private ones only in Spicy).
+  useEffect(() => {
+    let alive = true;
+    const urls = [];
+    (async () => {
+      const out = [];
+      for (const b of beats) {
+        if (!b.slide || (b.slide.private && !spicy)) continue;
+        const f = await slideToFile(b.slide, { theme, host: window.location.host, bgIndex: b.bg ?? 0, name: `chat-wrapped-${String(out.length + 1).padStart(2, '0')}-${b.id}.png` });
+        if (!alive) return;
+        if (f) { const u = URL.createObjectURL(f); urls.push(u); out.push({ id: b.id, file: f, url: u }); setSlides([...out]); }
+      }
+    })();
+    return () => { alive = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
+  }, [beats, theme, spicy]);
+
+  useEffect(() => () => { if (video) URL.revokeObjectURL(video.url); }, [video]);
+
+  const done = (how) => { if (how === 'downloaded') flash('Saved to your phone. Open WhatsApp → Updates → add it to your Status.'); };
+
+  const makeVideo = () => {
+    if (recording) return;
+    setRecording(true);
+    setProgress(0);
+    const wasMuted = muted;
+    music?.current?.setMuted(true); // the video has its own soundtrack
+    recordStory({ beats, theme, host: window.location.host, onProgress: setProgress })
+      .then((f) => setVideo({ file: f, url: URL.createObjectURL(f) }))
+      .catch(() => flash('Couldn\'t make the video on this phone. Share the slides instead 👇'))
+      .finally(() => { setRecording(false); music?.current?.setMuted(wasMuted); });
   };
 
   const invite = () => {
@@ -56,11 +82,17 @@ export default function ShareScreen({ theme, stats, me, chatName, onReplay, onSt
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
+  const shareLabel = canShare ? 'Share' : 'Save';
+  const seconds = Math.round(videoSlides(beats).length * SECONDS_PER_SLIDE + 3);
+
   return (
     <div className="col">
       <div className="top-bar">
         <button className="back" onClick={onReplay}>↺ Watch again</button>
-        <span className="badge">{theme.emoji} {theme.label}</span>
+        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <button className="badge" onClick={onToggleMute} aria-label={muted ? 'Turn sound on' : 'Mute'}>{muted ? '🔇' : '🔊'}</button>
+          <span className="badge">{theme.emoji} {theme.label}</span>
+        </span>
       </div>
 
       <h1 className="display mid center">Your card is ready</h1>
@@ -77,14 +109,62 @@ export default function ShareScreen({ theme, stats, me, chatName, onReplay, onSt
         {spicy ? 'Spicy adds your secret word' + (theme.showLove ? ' and "I love you" count.' : '.') : 'Safe shows only fun numbers. Nothing private.'}
       </p>
 
-      <button className="btn block" disabled={!file} onClick={share}>
-        {canShareFiles ? '📲 Share to Status / Stories' : '⬇️ Save image'}
+      <button className="btn block" disabled={!file} onClick={async () => done(await shareFiles([file]))}>
+        {canShare ? '📲 Share card to Status or a chat' : '⬇️ Save card'}
       </button>
-      {canShareFiles && <button className="btn ghost block" disabled={!file} onClick={download}>⬇️ Save image</button>}
+      {canShare && <button className="btn ghost block" disabled={!file} onClick={() => { downloadFile(file); done('downloaded'); }}>⬇️ Save card</button>}
       {note && <p className="small center" role="status">{note}</p>}
-      <p className="small muted center">Tip: in the share menu pick <b>WhatsApp → My Status</b>, or <b>Instagram → Story</b>.</p>
+      <p className="small muted center">In the share menu pick <b>WhatsApp</b>, then <b>My Status</b> or any chat. Instagram Stories works too.</p>
 
-      <div className="card center" style={{ marginTop: 8 }}>
+      {/* ---------- Story video ---------- */}
+      <section className="card">
+        <h2 className="kicker" style={{ margin: 0 }}>🎬 Your story as a video</h2>
+        {mp4 === false && (
+          <p className="small muted" style={{ marginTop: 10 }}>This browser can&apos;t make MP4 videos. Open the site in Safari (iPhone) or Chrome (Android), or share the slides below.</p>
+        )}
+        {mp4 && !video && !recording && (
+          <>
+            <p className="small muted" style={{ margin: '10px 0 14px' }}>About {seconds} seconds with music. Fits one WhatsApp Status.</p>
+            <button className="btn block" onClick={makeVideo}>Make my video</button>
+          </>
+        )}
+        {recording && (
+          <div style={{ marginTop: 14 }}>
+            <div className="progress"><div style={{ width: `${Math.round(progress * 100)}%` }} /></div>
+            <p className="small muted" style={{ marginTop: 10 }}>Making your video… {Math.round(progress * 100)}%. Keep this screen open.</p>
+          </div>
+        )}
+        {video && (
+          <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <video src={video.url} controls playsInline className="video-preview" />
+            <button className="btn block" onClick={async () => done(await shareFiles([video.file]))}>
+              {canShareFiles([video.file]) ? '📲 Share video to Status or a chat' : '⬇️ Save video'}
+            </button>
+            {canShareFiles([video.file]) && <button className="btn ghost block" onClick={() => { downloadFile(video.file); done('downloaded'); }}>⬇️ Save video</button>}
+          </div>
+        )}
+      </section>
+
+      {/* ---------- Single slides ---------- */}
+      <section className="card">
+        <h2 className="kicker" style={{ margin: 0 }}>🖼️ Share any slide</h2>
+        <p className="small muted" style={{ margin: '10px 0 14px' }}>Tap a slide to share just that one.</p>
+        <div className="slide-grid">
+          {slides.map((s) => (
+            <button key={s.id} aria-label={`${shareLabel} slide ${s.id}`} onClick={async () => done(await shareFiles([s.file]))}>
+              <img src={s.url} alt="" />
+            </button>
+          ))}
+          {slides.length === 0 && <div className="spinner" style={{ margin: '10px auto', gridColumn: '1 / -1' }} />}
+        </div>
+        {slides.length > 1 && (
+          <button className="btn ghost block" style={{ marginTop: 14 }} onClick={async () => done(await shareFiles(slides.map((s) => s.file)))}>
+            {canShare ? `📲 Share all ${slides.length} slides` : `⬇️ Save all ${slides.length} slides`}
+          </button>
+        )}
+      </section>
+
+      <div className="card center">
         <p className="lead" style={{ fontSize: 17 }}>Get your friends and family on it 👇</p>
         <button className="btn ghost block" style={{ marginTop: 12 }} onClick={invite}>💬 Invite on WhatsApp</button>
       </div>

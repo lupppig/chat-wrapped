@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MODES, themeBg } from '@/lib/themes';
 import { createAnalyzer } from '@/lib/worker/client';
+import { createMusic } from '@/lib/music';
+import { demoStats } from '@/lib/demo';
 import Home from './Home';
 import Upload from './Upload';
 import Setup from './Setup';
@@ -15,7 +17,7 @@ const ERRORS = {
   NO_TXT_IN_ZIP: 'That zip has no chat inside. In WhatsApp, use Export chat, then choose Without media.',
 };
 
-// home -> upload -> (dateOrder) -> setup -> analyzing -> pack -> story -> share
+// home -> upload -> setup -> analyzing -> pack -> story -> share
 export default function App() {
   const [step, setStep] = useState('home');
   const [modeId, setModeId] = useState('couples');
@@ -27,11 +29,33 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const analyzer = useRef(null);
+  const music = useRef(null);
+  const [muted, setMuted] = useState(false);
 
   const theme = MODES[modeId];
   const style = useMemo(() => ({ '--accent': theme.accent, '--accent2': theme.accent2, color: theme.fg }), [theme]);
 
-  useEffect(() => () => analyzer.current?.terminate(), []);
+  useEffect(() => () => { analyzer.current?.terminate(); music.current?.close(); }, []);
+  useEffect(() => { setMuted(localStorage.getItem('cw-muted') === '1'); }, []);
+
+  // Music: started by the first tap on the pack (browsers need a tap before playing sound).
+  const startMusic = () => {
+    if (music.current && music.current.style !== theme.id) { music.current.close(); music.current = null; }
+    if (!music.current) { music.current = createMusic(theme.id); music.current.style = theme.id; }
+    music.current.setMuted(muted);
+    music.current.start();
+  };
+  const toggleMute = () => {
+    const m = !muted;
+    setMuted(m);
+    localStorage.setItem('cw-muted', m ? '1' : '0');
+    music.current?.setMuted(m);
+  };
+  useEffect(() => {
+    const vis = () => (document.hidden ? music.current?.pause() : music.current?.resume());
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, []);
 
   const getAnalyzer = () => {
     if (!analyzer.current) {
@@ -64,9 +88,7 @@ export default function App() {
     try {
       const res = await getAnalyzer().load(file);
       setLoaded(res);
-      const order = res.format.dateOrder;
-      if (order === 'DMY' || order === 'MDY') await runScan(order);
-      else setStep('dateOrder');
+      await runScan(res.dateOrder); // always decided automatically, never asked
     } catch (err) { fail(err); }
   };
 
@@ -82,7 +104,18 @@ export default function App() {
     } catch (err) { fail(err, 'setup'); }
   };
 
+  // Demo: a made-up chat, straight to the pack. Couples look by default.
+  const onDemo = () => {
+    const d = demoStats(false);
+    setModeId('couples');
+    setLoaded({ chatName: d.chatName, demo: true });
+    setStats(d.stats);
+    setMe(d.me);
+    setStep('pack');
+  };
+
   const startOver = () => {
+    music.current?.stop();
     analyzer.current?.forget();
     setLoaded(null); setScan(null); setStats(null); setMe(null); setError(null);
     setStep('home');
@@ -92,7 +125,7 @@ export default function App() {
   const bg = themeBg(theme, 0);
 
   if (step === 'home') {
-    return <Home onPick={(id) => { setModeId(id); setStep('upload'); }} />;
+    return <Home onPick={(id) => { setModeId(id); setStep('upload'); }} onDemo={onDemo} />;
   }
 
   return (
@@ -110,33 +143,23 @@ export default function App() {
         </div>
       )}
 
-      {step === 'dateOrder' && loaded && (
-        <div className="col" style={{ flex: 1, justifyContent: 'center' }}>
-          <h2 className="display big">Quick one</h2>
-          <p className="lead">How does your phone write dates? Your chat starts like this:</p>
-          <div className="card" style={{ fontFamily: 'ui-monospace, monospace', fontSize: 15 }}>
-            {loaded.samples.map((s, i) => <div key={i}>{s}…</div>)}
-          </div>
-          <button className="btn block" onClick={() => runScan('DMY')}>Day first (31/12)</button>
-          <button className="btn ghost block" onClick={() => runScan('MDY')}>Month first (12/31)</button>
-        </div>
-      )}
-
       {step === 'setup' && scan && (
         <Setup theme={theme} scan={scan} chatName={loaded?.chatName} error={error} onWrap={onWrap} onBack={() => setStep('upload')} />
       )}
 
       {step === 'pack' && stats && (
-        <PackRip theme={theme} stats={stats} me={me} chatName={loaded?.chatName} onOpen={() => setStep('story')} />
+        <PackRip theme={theme} stats={stats} me={me} chatName={loaded?.chatName} onOpen={() => setStep('story')} onFirstTap={startMusic} />
       )}
 
       {step === 'story' && (
-        <Story beats={beats} theme={theme} onDone={() => setStep('share')} onClose={() => setStep('share')} />
+        <Story beats={beats} theme={theme} muted={muted} onToggleMute={toggleMute}
+          onDone={() => setStep('share')} onClose={() => setStep('share')} />
       )}
 
       {step === 'share' && stats && (
-        <ShareScreen theme={theme} stats={stats} me={me} chatName={loaded?.chatName}
-          onReplay={() => setStep('story')} onStartOver={startOver} />
+        <ShareScreen theme={theme} stats={stats} me={me} chatName={loaded?.chatName} beats={beats}
+          muted={muted} onToggleMute={toggleMute} music={music}
+          onReplay={() => { startMusic(); setStep('story'); }} onStartOver={startOver} />
       )}
     </main>
   );

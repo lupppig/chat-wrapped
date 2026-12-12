@@ -1,5 +1,9 @@
 'use client';
 import { MODE_LIST } from '@/lib/themes';
+import { useEffect, useState } from 'react';
+import IntroPreview from './IntroPreview';
+import HowToVideo from './HowToVideo';
+import { detectPlatform } from './Upload';
 
 const HOME_BG = [
   'radial-gradient(60% 34% at 10% -4%, #ff4d8d77, transparent 70%)',
@@ -9,7 +13,9 @@ const HOME_BG = [
   '#120a1f',
 ].join(', ');
 
-export default function Home({ onPick }) {
+export default function Home({ onPick, onDemo }) {
+  const [platform, setPlatform] = useState(null);
+  useEffect(() => { setPlatform(detectPlatform()); }, []);
   return (
     <main className="screen" style={{ background: HOME_BG }}>
       <div className="col">
@@ -28,6 +34,8 @@ export default function Home({ onPick }) {
           <span className="badge">✨ Made for Status &amp; Stories</span>
         </div>
 
+        <IntroPreview onDemo={onDemo} />
+
         <h2 className="kicker" style={{ marginTop: 10 }}>Who are you wrapping?</h2>
         <div className="modes">
           {MODE_LIST.map((m, i) => (
@@ -42,7 +50,12 @@ export default function Home({ onPick }) {
           ))}
         </div>
 
-        <section className="card" style={{ marginTop: 6 }}>
+        <section className="card" style={{ marginTop: 6, '--accent': '#ff7aa8' }}>
+          <h2 className="kicker" style={{ margin: '0 0 14px' }}>How to export your WhatsApp chat</h2>
+          {platform && <HowToVideo platform={platform} />}
+        </section>
+
+        <section className="card">
           <h2 className="kicker" style={{ margin: '0 0 14px' }}>How it works</h2>
           <ol className="steps" style={{ '--accent': '#fff' }}>
             <li>Export a chat from WhatsApp. It takes about 20 seconds.</li>
