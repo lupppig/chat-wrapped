@@ -16,17 +16,26 @@ const GUIDES = {
     <>Save it to <b>Files</b> / <b>Downloads</b> (or Google Drive).</>,
     <>Come back here, tap <b>Choose chat file</b> and pick the <b>.txt</b> or <b>.zip</b>.</>,
   ],
+  // Laptops and anything we can't recognise: short steps that work on both phones.
+  other: [
+    <>On your phone, open the chat in <b>WhatsApp</b>.</>,
+    <>Find <b>Export chat</b> (tap the chat name on iPhone, or <b>⋮ → More</b> on Android).</>,
+    <>Choose <b>Without media</b> and save or send the file to this device.</>,
+    <>Tap <b>Choose chat file</b> below and pick the <b>.zip</b> or <b>.txt</b>.</>,
+  ],
 };
 
+// We only use this to show the right export steps. The app works the same everywhere.
 function detectPlatform() {
-  if (typeof navigator === 'undefined') return 'ios';
+  if (typeof navigator === 'undefined') return 'other';
   const ua = navigator.userAgent || '';
   if (/android/i.test(ua)) return 'android';
-  return 'ios';
+  if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return 'other';
 }
 
 export default function Upload({ theme, error, onFile, onBack }) {
-  const [platform, setPlatform] = useState('ios');
+  const [platform, setPlatform] = useState(null);
   const [over, setOver] = useState(false);
   const input = useRef(null);
 
@@ -48,13 +57,8 @@ export default function Upload({ theme, error, onFile, onBack }) {
           : 'Export your chat with them from WhatsApp. Here\'s how:'}
       </p>
 
-      <div className="tabs" role="tablist" aria-label="Your phone">
-        <button role="tab" aria-selected={platform === 'ios'} onClick={() => setPlatform('ios')}>iPhone</button>
-        <button role="tab" aria-selected={platform === 'android'} onClick={() => setPlatform('android')}>Android</button>
-      </div>
-
-      <div className="card">
-        <ol className="steps">{GUIDES[platform].map((s, i) => <li key={`${platform}-${i}`}>{s}</li>)}</ol>
+      <div className="card" style={{ minHeight: 120 }}>
+        {platform && <ol className="steps">{GUIDES[platform].map((s, i) => <li key={`${platform}-${i}`}>{s}</li>)}</ol>}
       </div>
 
       {error && <div className="error" role="alert">{error}</div>}
