@@ -1,0 +1,25 @@
+{
+  "name": "chat-wrapped",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Your WhatsApp chat, wrapped. For couples, besties, squads and family. Everything runs on your phone.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve out",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "dependencies": {
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}

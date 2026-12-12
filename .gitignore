@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*
+*.log
+.DS_Store
+# Never commit a real chat export.
+*.zip
+/chats/
+WhatsApp Chat*.txt
+_chat.txt
