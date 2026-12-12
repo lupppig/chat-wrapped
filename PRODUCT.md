@@ -75,7 +75,7 @@ Everything happens on the user's phone. The chat is read and analysed in the bro
 
 ## Evidence on Hand
 
-- **Demo chat:** synthetic (`lib/demo.js`) with made-up names (Ada and Tolu; The Owambe Squad).
+- **Demo chat:** synthetic (`lib/demo.js`) with made-up names (Darasimi and Jenny; The Owambe Squad).
 - **Not available:** no real testimonials, user counts, press or partner logos exist. Do not invent any.
 
 ## Product Principles

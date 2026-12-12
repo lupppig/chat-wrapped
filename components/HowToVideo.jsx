@@ -27,7 +27,7 @@ const ANDROID = [
 ];
 
 function Chats() {
-  const rows = [['💞', 'Tolu', 'good night 😘'], ['🏠', 'Family ❤️', 'Mum: voice note'], ['👯', 'The Owambe Squad', 'Chi: lol 😂'], ['🤝', 'Bayo', 'abeg call me']];
+  const rows = [['💞', 'Jenny', 'good night 😘'], ['🏠', 'Family ❤️', 'Mum: voice note'], ['👯', 'The Owambe Squad', 'Chi: lol 😂'], ['🤝', 'Bayo', 'abeg call me']];
   return (
     <div className="m-screen">
       <div className="m-head"><b>Chats</b></div>
@@ -41,7 +41,7 @@ function Chats() {
 function Chat({ android }) {
   return (
     <div className="m-screen">
-      <div className="m-head"><span className="m-av sm">💞</span><b className={android ? '' : 'hot-text'}>Tolu</b>{android && <span className="m-dots hot-text">⋮</span>}</div>
+      <div className="m-head"><span className="m-av sm">💞</span><b className={android ? '' : 'hot-text'}>Jenny</b>{android && <span className="m-dots hot-text">⋮</span>}</div>
       <div className="m-bubbles">
         <span className="b in">good morning babe ☀️</span>
         <span className="b out">gm my love 🥰</span>
@@ -56,7 +56,7 @@ function Chat({ android }) {
 function Info() {
   return (
     <div className="m-screen">
-      <div className="m-profile"><span className="m-av lg">💞</span><b>Tolu</b></div>
+      <div className="m-profile"><span className="m-av lg">💞</span><b>Jenny</b></div>
       {['Media, links and docs', 'Starred', 'Chat theme', 'Export Chat', 'Clear Chat'].map((x) => (
         <div key={x} className={`m-item${x === 'Export Chat' ? ' hot' : ''}`}>{x}</div>
       ))}
@@ -95,7 +95,7 @@ function Share() {
       <Chat />
       <div className="m-dim" />
       <div className="m-sheet">
-        <div className="m-sheet-t">Share “Chat with Tolu”</div>
+        <div className="m-sheet-t">Share “Chat with Jenny”</div>
         <div className="m-share">
           <span className="hot"><i>📁</i>Save to Files</span><span><i>☁️</i>Drive</span><span><i>✉️</i>Mail</span><span><i>⋯</i>More</span>
         </div>
@@ -108,11 +108,11 @@ function App({ done }) {
   return (
     <div className="m-screen m-app">
       {done ? (
-        <div className="m-done"><span>🎁</span><b>Your story is ready!</b><i>You &amp; Tolu · 2026</i></div>
+        <div className="m-done"><span>🎁</span><b>Your story is ready!</b><i>You &amp; Jenny · 2026</i></div>
       ) : (
         <>
           <b className="m-app-t">Bring your chat</b>
-          <div className="m-drop"><span>📂</span><div className="m-btn hot">Choose chat file</div><i>WhatsApp Chat - Tolu.zip</i></div>
+          <div className="m-drop"><span>📂</span><div className="m-btn hot">Choose chat file</div><i>WhatsApp Chat - Jenny.zip</i></div>
         </>
       )}
     </div>

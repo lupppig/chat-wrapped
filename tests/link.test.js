@@ -12,7 +12,7 @@ describe('story link', () => {
     const s = await readStoryLink(hash);
     expect(s.modeId).toBe('couples');
     expect(s.spicy).toBe(true);
-    expect(s.from.n).toBe('Ada');
+    expect(s.from.n).toBe('Darasimi');
     expect(s.stats).toEqual(stats);
   });
   it('leaves out the most used words without Spicy', async () => {
