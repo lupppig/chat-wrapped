@@ -125,7 +125,7 @@ export default function Story({ beats, theme, muted, onToggleMute, onDone, onClo
             )}
             <button aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={onToggleMute}>{muted ? '🔇' : '🔊'}</button>
             <button aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? '▶' : '❚❚'}</button>
-            <button aria-label="Skip to your card" onClick={onClose}>✕</button>
+            <button aria-label="Skip to sharing" onClick={onClose}>✕</button>
           </span>
         </div>
         <div key={beat.id} className="beat" aria-live="polite">

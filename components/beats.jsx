@@ -1,7 +1,8 @@
 'use client';
 // The story, beat by beat. A beat only appears when the chat has enough data for it.
 import { num, pct, shortDate, longDate, hourLabel, duration, who, whoLower, wordsAsBooks, weekday, monthName, shortName } from '@/lib/format';
-import { archetype, vibeScore, awards, quiz, vibeMeters } from '@/lib/stats/insights';
+import { archetype, vibeScore, awards, quiz, vibeMeters, afterDark } from '@/lib/stats/insights';
+import { copy } from '@/lib/copy';
 import { titleFor } from './PackRip';
 import { slideFor } from '@/lib/share/slides';
 import { Counter, SplitBar, Clock, Calendar, Quiz } from './bits';
@@ -33,7 +34,7 @@ function introBeat(stats, me, theme, chatName, subtitle) {
   };
 }
 
-function totalBeat(stats, label) {
+function totalBeat(stats, label, extra) {
   const t = stats.totals;
   const perDay = t.messages / Math.max(1, stats.period.spanDays);
   return {
@@ -44,6 +45,7 @@ function totalBeat(stats, label) {
         <div className="display huge accent r" style={d(0.15)}><Counter value={t.messages} /></div>
         <p className="lead r" style={d(0.4)}>messages. That&apos;s about <b>{num(Math.max(1, perDay))} a day</b>.</p>
         <p className="lead r muted" style={{ ...d(0.9), marginTop: 18 }}>{num(t.words)} words. {wordsAsBooks(t.words)}</p>
+        {extra && <p className="lead r" style={{ ...d(1.4), marginTop: 14 }}>{extra}</p>}
       </div>
     ),
   };
@@ -135,6 +137,35 @@ function vibeBeat(stats, theme) {
   };
 }
 
+function afterDarkBeat(stats, me) {
+  const a = afterDark(stats);
+  if (!a) return null;
+  return {
+    id: 'afterdark', ms: 8500,
+    render: () => (
+      <div>
+        <div className="kicker r">After dark 🌙</div>
+        <h2 className="display mid r" style={{ ...d(0.1), margin: '10px 0 16px' }}>
+          {a.lateShare >= 0.05 ? <><span className="accent">{pct(a.lateShare)}</span> of your texts happened after 11pm.</> : 'The after-hours awards.'}
+        </h2>
+        <div className="list" style={{ gap: 10 }}>
+          {a.rows.map((row, j) => (
+            <div key={row.title} className="award pop" style={d(0.4 + j * 0.4)}>
+              <span className="e">{row.emoji}</span>
+              <span>
+                <div className="t">{row.title}</div>
+                <div className="n">{row.key === me ? 'You 😏' : shortName(row.name)}</div>
+                <div className="s">{row.detail}</div>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="small muted r" style={{ ...d(2.2), marginTop: 16 }}>Only on your phone. It goes on a share image only if you turn on Spicy. 🤫</p>
+      </div>
+    ),
+  };
+}
+
 function signatureBeat(stats, title) {
   const words = stats.signatureWords.slice(0, 5);
   if (!words.length) return null;
@@ -173,8 +204,8 @@ function naijaBeat(stats) {
   };
 }
 
-function archetypeBeat(stats, extra) {
-  const a = archetype(stats);
+function archetypeBeat(stats, extra, mode) {
+  const a = archetype(stats, mode);
   return {
     id: 'archetype', ms: 7500,
     render: () => (
@@ -197,7 +228,7 @@ function finaleBeat(stats, theme, headline) {
         <div className="kicker r">{stats.period.year ? `That was ${stats.period.year}` : 'That was your story so far'}</div>
         <h2 className="display big r" style={{ ...d(0.2), marginTop: 12 }}>{headline}</h2>
         <p className="lead r" style={{ ...d(0.8), marginTop: 18 }}>{theme.finale}</p>
-        <p className="small muted r" style={{ ...d(1.6), marginTop: 26 }}>Tap to get your card →</p>
+        <p className="small muted r" style={{ ...d(1.6), marginTop: 26 }}>Tap to share your full story →</p>
       </div>
     ),
   };
@@ -209,14 +240,15 @@ function duoBeats({ stats, me, theme, chatName }) {
   // Put "you" on the left when we know who you are.
   const [A, B] = p1 && p1.key === me ? [p1, p0] : [p0, p1];
   const colors = [theme.accent, theme.accent2];
-  const v = (p, you, them) => (p.key === me ? you : them); // verb agreement for "You"
   const nA = who(A, me);
   const nB = B ? who(B, me) : '';
   const t = stats.totals;
   const beats = [];
 
-  beats.push(introBeat(stats, me, theme, chatName, theme.id === 'couples' ? 'Your love story, in messages.' : 'Your year, in receipts.'));
-  beats.push(totalBeat(stats, theme.id === 'couples' ? 'You sent each other' : 'Between you two'));
+  const mode = theme.id;
+  const you = (p) => !!me && p?.key === me;
+  beats.push(introBeat(stats, me, theme, chatName, copy.introSub(mode)));
+  beats.push(totalBeat(stats, copy.totalKicker(mode), copy.totalLine(mode)));
 
   if (B) {
     const diff = Math.abs(A.share - B.share);
@@ -227,11 +259,11 @@ function duoBeats({ stats, me, theme, chatName }) {
         <div>
           <div className="kicker r">Who carried the chat?</div>
           <h2 className="display big r" style={{ ...d(0.1), margin: '10px 0 22px' }}>
-            {diff < 0.06 ? 'Perfectly balanced.' : <><span className="accent">{who(top, me)}</span> did the heavy lifting.</>}
+            {diff < 0.06 ? copy.balanceTitleEven(mode) : <><span className="accent">{who(top, me)}</span> did the heavy lifting.</>}
           </h2>
           <SplitBar left={{ share: A.share, label: `${nA} · ${num(A.msgs)}` }} right={{ share: B.share, label: `${nB} · ${num(B.msgs)}` }} colors={colors} />
           <p className="lead r" style={{ ...d(1), marginTop: 20 }}>
-            {diff < 0.06 ? 'As all things should be. ⚖️' : diff > 0.3 ? `${who(top === A ? B : A, me)} ${v(top === A ? B : A, 'have', 'has')} some catching up to do. 😅` : 'Close, but not quite even.'}
+            {copy.balanceLine(mode, { diff, low: who(top === A ? B : A, me), lowYou: you(top === A ? B : A) })}
           </p>
         </div>
       ),
@@ -248,7 +280,7 @@ function duoBeats({ stats, me, theme, chatName }) {
             <h2 className="display huge accent pop" style={{ ...d(0.25), marginTop: 10 }}>{who(starter, me)}</h2>
             <p className="lead r" style={d(0.6)}>started <b>{pct(starter.startShare)}</b> of your {num(t.sessions)} conversations.</p>
             <p className="lead r muted" style={{ ...d(1.1), marginTop: 14 }}>
-              {close ? 'You both reach out. That\'s the dream. 🤝' : `${who(starter === A ? B : A, me)} ${v(starter === A ? B : A, 'wait', 'waits')} to be texted first. We see you. 👀`}
+              {copy.starterLine(mode, { close, waiter: who(starter === A ? B : A, me), waiterYou: you(starter === A ? B : A) })}
             </p>
           </div>
         ),
@@ -273,9 +305,7 @@ function duoBeats({ stats, me, theme, chatName }) {
               ))}
             </div>
             <p className="lead r" style={{ ...d(1), marginTop: 20 }}>
-              {slow.replyMedianSec / Math.max(1, fast.replyMedianSec) < 1.5
-                ? 'Same energy. Love to see it.'
-                : `${who(fast, me)} ${v(fast, 'reply', 'replies')} like the phone is glued to ${v(fast, 'your', 'their')} hand. ${who(slow, me)}… ${v(slow, 'take', 'takes')} ${v(slow, 'your', 'their')} time.`}
+              {copy.replyLine(mode, { same: slow.replyMedianSec / Math.max(1, fast.replyMedianSec) < 1.5, fast: who(fast, me), fastYou: you(fast), slow: who(slow, me), slowYou: you(slow) })}
             </p>
           </div>
         ),
@@ -284,11 +314,11 @@ function duoBeats({ stats, me, theme, chatName }) {
   }
 
   beats.push(clockBeat(stats, B ? [A.hours, B.hours] : [A.hours], colors,
-    t.nightShare >= 0.1 ? `${pct(t.nightShare)} of your messages were sent between midnight and 5am. Go to sleep! 🦉`
+    t.nightShare >= 0.1 ? copy.nightLine(mode, { share: pct(t.nightShare) })
       : stats.peakWeekday != null ? `${weekday(stats.peakWeekday)} is your day.` : ''));
 
-  beats.push(busiestBeat(stats, 'What happened that day? 👀'));
-  beats.push(calendarBeat(stats, theme, theme.id === 'couples' ? 'Can\'t keep away. 💞' : 'Real ones stay.'));
+  beats.push(busiestBeat(stats, copy.busiestLine(mode)));
+  beats.push(calendarBeat(stats, theme, copy.streakLine(mode)));
 
   if (stats.longestGap && stats.longestGap.days >= 3) {
     beats.push({
@@ -297,7 +327,7 @@ function duoBeats({ stats, me, theme, chatName }) {
         <div>
           <div className="kicker r">The quiet spell</div>
           <h2 className="display big r" style={{ ...d(0.1), marginTop: 10 }}><span className="accent2">{stats.longestGap.days} days</span> of silence</h2>
-          <p className="lead r" style={d(0.5)}>{shortDate(stats.longestGap.from)} – {shortDate(stats.longestGap.to)}. Then you picked up right where you left off.</p>
+          <p className="lead r" style={d(0.5)}>{shortDate(stats.longestGap.from)} – {shortDate(stats.longestGap.to)}. {copy.gapLine(mode)}</p>
         </div>
       ),
     });
@@ -346,7 +376,7 @@ function duoBeats({ stats, me, theme, chatName }) {
                 <div key={l} className="tile pop" style={d(0.2 + k * 0.2)}><div style={{ fontSize: 26 }}>{e}</div><b><Counter value={v} /></b><span>{l}</span></div>
               ))}
             </div>
-            {lover && <p className="lead r" style={{ ...d(1.2), marginTop: 18 }}><b>{who(lover, me)}</b> said it first and said it most. 💌</p>}
+            {lover && <p className="lead r" style={{ ...d(1.2), marginTop: 18 }}>{copy.loverLine(mode, { lover: who(lover, me) })}</p>}
           </div>
         ),
       });
@@ -368,6 +398,7 @@ function duoBeats({ stats, me, theme, chatName }) {
             {who(funny, me)} made {whoLower(other, me)} laugh <b>{num(funny.laughsCaused)} times</b>. {who(other, me)} got <b>{num(other.laughsCaused)}</b> back.
           </p>
           <p className="lead r muted" style={{ ...d(1), marginTop: 12 }}>{num(t.laughs)} &quot;lol&quot;s, &quot;haha&quot;s and 😂s in total.</p>
+          {copy.laughExtra(mode) && <p className="lead r" style={{ ...d(1.5), marginTop: 12 }}>{copy.laughExtra(mode)}</p>}
         </div>
       ),
     });
@@ -396,15 +427,16 @@ function duoBeats({ stats, me, theme, chatName }) {
                 <div key={l} className="tile pop" style={d(0.2 + k * 0.2)}><div style={{ fontSize: 26 }}>{e}</div><b><Counter value={v} /></b><span>{l}</span></div>
               ))}
             </div>
-            {t.deleted >= 3 && <p className="lead r" style={{ ...d(1.2), marginTop: 18 }}>{num(t.deleted)} messages deleted. We&apos;ll never know. 🤐</p>}
+            {t.deleted >= 3 && <p className="lead r" style={{ ...d(1.2), marginTop: 18 }}>{copy.deletedLine(mode, { n: num(t.deleted) })}</p>}
           </div>
         ),
       });
     }
   }
 
-  beats.push(signatureBeat(stats, theme.id === 'couples' ? 'Your most used words' : 'Your chat\'s most used words'));
+  beats.push(signatureBeat(stats, copy.wordsKicker(mode, false)));
   beats.push(vibeBeat(stats, theme));
+  if (mode === 'couples') beats.push(afterDarkBeat(stats, me));
   beats.push(naijaBeat(stats));
 
   const qs = B ? quiz(stats, 3) : [];
@@ -423,7 +455,7 @@ function duoBeats({ stats, me, theme, chatName }) {
       <div className="display big accent2" style={{ marginTop: 6 }}>{vibe}%</div>
       <div className="small muted">Based on your shared hours, balance and reply speed.</div>
     </div>
-  )));
+  ), mode));
 
   beats.push(finaleBeat(stats, theme, <>You showed up for each other on <span className="accent">{num(t.activeDays)} days</span>.</>));
 
@@ -437,8 +469,10 @@ function squadBeats({ stats, me, theme, chatName }) {
   const beats = [];
   const name = (p) => who(p, me);
 
-  beats.push(introBeat(stats, me, theme, chatName, `${people.length} people. One chat. Let's see who really runs it.`));
-  beats.push(totalBeat(stats, theme.id === 'family' ? 'The family sent' : 'The squad sent'));
+  const mode = theme.id;
+  const you = (p) => !!me && p?.key === me;
+  beats.push(introBeat(stats, me, theme, chatName, copy.introSub(mode, { people: people.length })));
+  beats.push(totalBeat(stats, copy.totalKicker(mode), copy.totalLine(mode)));
 
   const top = people.slice(0, 8);
   const max = top[0]?.msgs || 1;
@@ -456,14 +490,15 @@ function squadBeats({ stats, me, theme, chatName }) {
             </div>
           ))}
         </div>
+        {people.length >= 3 && <p className="lead r" style={{ ...d(1.4), marginTop: 16 }}>{copy.topTalkerLine(mode, { top: name(people[0]), topYou: you(people[0]), last: name(people[people.length - 1]), lastYou: you(people[people.length - 1]) })}</p>}
       </div>
     ),
   });
 
   beats.push(clockBeat(stats, [stats.hours], [theme.accent],
-    t.nightShare >= 0.08 ? `${pct(t.nightShare)} of messages landed between midnight and 5am. Who's awake?! 🦉`
+    t.nightShare >= 0.08 ? copy.nightLine(mode, { share: pct(t.nightShare) })
       : stats.peakWeekday != null ? `${weekday(stats.peakWeekday)}s are the loudest.` : ''));
-  beats.push(busiestBeat(stats, 'Something big went down. 👀'));
+  beats.push(busiestBeat(stats, copy.busiestLine(mode)));
   if (stats.busiestMonth) {
     beats.push({
       id: 'month', ms: 4500,
@@ -476,10 +511,10 @@ function squadBeats({ stats, me, theme, chatName }) {
       ),
     });
   }
-  beats.push(calendarBeat(stats, theme, 'This group does not rest.'));
+  beats.push(calendarBeat(stats, theme, copy.streakLine(mode)));
 
   // Awards: three per beat.
-  const list = awards(stats);
+  const list = awards(stats, mode);
   for (let k = 0; k < list.length; k += 3) {
     const chunk = list.slice(k, k + 3);
     beats.push({
@@ -514,7 +549,7 @@ function squadBeats({ stats, me, theme, chatName }) {
             <div className="kicker r">The duo within the group</div>
             <div className="pop" style={{ ...d(0.2), fontSize: 64 }}>👯</div>
             <h2 className="display big accent r" style={d(0.4)}>{name(a)} &amp; {name(b)}</h2>
-            <p className="lead r" style={{ ...d(0.7), marginTop: 12 }}>replied to each other <b>{num(stats.bestDuo.count)} times</b>. Get a room. Or a DM.</p>
+            <p className="lead r" style={{ ...d(0.7), marginTop: 12 }}>replied to each other <b>{num(stats.bestDuo.count)} times</b>. {copy.duoLine()}</p>
           </div>
         ),
       });
@@ -534,10 +569,10 @@ function squadBeats({ stats, me, theme, chatName }) {
     });
   }
 
-  beats.push(signatureBeat(stats, 'The group\'s most used words'));
+  beats.push(signatureBeat(stats, copy.wordsKicker(mode, true)));
   beats.push(vibeBeat(stats, theme));
   beats.push(naijaBeat(stats));
-  beats.push(archetypeBeat(stats, null));
+  beats.push(archetypeBeat(stats, null, mode));
   beats.push(finaleBeat(stats, theme, <><span className="accent">{num(t.activeDays)} days</span> of noise, together.</>));
 
   return beats.filter(Boolean).map((b, k) => ({ ...b, bg: k }));
