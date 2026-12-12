@@ -1,6 +1,6 @@
 'use client';
 // The story, beat by beat. A beat only appears when the chat has enough data for it.
-import { num, pct, shortDate, longDate, hourLabel, duration, who, whoLower, wordsAsBooks, weekday, monthName } from '@/lib/format';
+import { num, pct, shortDate, longDate, hourLabel, duration, who, whoLower, wordsAsBooks, weekday, monthName, shortName } from '@/lib/format';
 import { archetype, vibeScore, awards, quiz, vibeMeters } from '@/lib/stats/insights';
 import { titleFor } from './PackRip';
 import { slideFor } from '@/lib/share/slides';
@@ -493,7 +493,7 @@ function squadBeats({ stats, me, theme, chatName }) {
                 <span className="e">{a.emoji}</span>
                 <span>
                   <div className="t">{a.title}</div>
-                  <div className="n">{a.key === me ? 'You!' : a.name.split(/\s+/)[0]}</div>
+                  <div className="n">{a.key === me ? 'You!' : shortName(a.name)}</div>
                   <div className="s">{awardDetail(a)}</div>
                 </span>
               </div>

@@ -122,3 +122,13 @@ describe('helpers', () => {
     expect(out.years).toEqual([{ year: '2025', count: 1 }, { year: '2026', count: 13 }]);
   });
 });
+
+import { shortName } from '../lib/format.js';
+describe('shortName', () => {
+  it('keeps the first name normally', () => { expect(shortName('Tolu Adeyemi')).toBe('Tolu'); });
+  it('does not turn a contact into a pronoun or title', () => {
+    expect(shortName('He 🫶')).toBe('He 🫶');
+    expect(shortName('Mr Bayo')).toBe('Mr Bayo');
+    expect(shortName('She Who Laughs Last')).toBe('She Who');
+  });
+});
