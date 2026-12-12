@@ -58,7 +58,7 @@ export default function Upload({ theme, error, onFile, onBack }) {
       </p>
 
       <div className="card" style={{ minHeight: 120 }}>
-        {platform && <ol className="steps">{GUIDES[platform].map((s, i) => <li key={`${platform}-${i}`}>{s}</li>)}</ol>}
+        {platform && <ol className="steps">{GUIDES[platform].map((s, i) => <li key={`${platform}-${i}`}><span>{s}</span></li>)}</ol>}
       </div>
 
       {error && <div className="error" role="alert">{error}</div>}
