@@ -9,3 +9,4 @@ out/
 /chats/
 WhatsApp Chat*.txt
 _chat.txt
+.vercel
