@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { drawCard, canvasToFile, cardTitle } from '@/lib/share/card';
-import { slideToFile } from '@/lib/share/slides';
+import { slideToFile, slideThumb } from '@/lib/share/slides';
 import { recordStory, videoSupport, videoSlides, SECONDS_PER_SLIDE } from '@/lib/share/video';
 import { shareFiles, canShareFiles, downloadFile } from '@/lib/share/share';
 import { makeStoryLink } from '@/lib/share/link';
@@ -79,9 +79,11 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, shared,
       const out = [];
       for (const b of beats) {
         if (!b.slide || (b.slide.private && !spicy)) continue;
-        const f = await slideToFile(b.slide, { theme, host: window.location.host, bgIndex: b.bg ?? 0, name: `chat-wrapped-${String(out.length + 1).padStart(2, '0')}-${b.id}.png` });
+        const opts = { theme, host: window.location.host, bgIndex: b.bg ?? 0 };
+        const f = await slideToFile(b.slide, { ...opts, name: `chat-wrapped-${String(out.length + 1).padStart(2, '0')}-${b.id}.png` });
+        const t = f && await slideThumb(b.slide, opts);
         if (!alive) return;
-        if (f) { const u = URL.createObjectURL(f); urls.push(u); out.push({ id: b.id, file: f, url: u }); setSlides([...out]); }
+        if (f) { const u = URL.createObjectURL(t ?? f); urls.push(u); out.push({ id: b.id, file: f, url: u }); setSlides([...out]); }
       }
     })();
     return () => { alive = false; urls.forEach((u) => URL.revokeObjectURL(u)); };
@@ -138,6 +140,14 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, shared,
         </section>
       )}
 
+      <div className="seg" role="group" aria-label="What to share">
+        <button aria-pressed={!spicy} onClick={() => setSpicy(false)}>😇 Safe</button>
+        <button aria-pressed={spicy} onClick={() => setSpicy(true)}>🌶️ Spicy</button>
+      </div>
+      <p className="small muted center" style={{ marginTop: -6 }}>
+        {spicy ? `Spicy adds your most used words${theme.id === 'couples' ? ', After dark and your "I love you" count' : ''} to everything you share.` : 'Safe shares only the fun numbers. Nothing private.'}
+      </p>
+
       <section className="card">
         <h2 className="kicker" style={{ margin: 0 }}>💌 Send the story</h2>
         <p className="small muted" style={{ margin: '10px 0 14px' }}>
@@ -164,7 +174,7 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, shared,
             <button className="btn ghost block" style={{ marginTop: 10 }} disabled={!slidesReady} onClick={async () => done(await shareFiles(slides.map((x) => x.file)))}>
               {!slidesReady ? `Preparing photos… ${slides.length}/${expected}` : canShare ? `🖼️ Share the full story as ${slides.length} photos` : `⬇️ Save the full story as ${slides.length} photos`}
             </button>
-            {!spicy && <p className="small muted" style={{ marginTop: 10 }}>Your most used words{theme.id === 'couples' ? ' and After dark are' : ' are'} left out. Turn on 🌶️ Spicy below to include them.</p>}
+            {!spicy && <p className="small muted" style={{ marginTop: 10 }}>Your most used words{theme.id === 'couples' ? ' and After dark are' : ' are'} left out. Turn on 🌶️ Spicy at the top to include them.</p>}
           </>
         )}
         {recording && (
@@ -191,13 +201,7 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, shared,
         {preview ? <img src={preview} alt="Your Chat Wrapped story card" /> : <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><div className="spinner" /></div>}
       </div>
 
-      <div className="seg" role="group" aria-label="Card style">
-        <button aria-pressed={!spicy} onClick={() => setSpicy(false)}>😇 Safe</button>
-        <button aria-pressed={spicy} onClick={() => setSpicy(true)}>🌶️ Spicy</button>
-      </div>
-      <p className="small muted center" style={{ marginTop: -6 }}>
-        {spicy ? `Spicy adds your most used words${theme.id === 'couples' ? ', After dark and your "I love you" count' : ''} to everything you share.` : 'Safe shares only the fun numbers. Nothing private.'}
-      </p>
+
 
       <button className="btn block" disabled={!file} onClick={async () => done(await shareFiles([file]))}>
         {canShare ? '📲 Share card to Status or a chat' : '⬇️ Save card'}
@@ -218,7 +222,7 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, shared,
           ))}
           {slides.length === 0 && <div className="spinner" style={{ margin: '10px auto', gridColumn: '1 / -1' }} />}
         </div>
-        {slides.length > 1 && (
+        {slidesReady && (
           <button className="btn ghost block" style={{ marginTop: 14 }} onClick={async () => done(await shareFiles(slides.map((s) => s.file)))}>
             {canShare ? `📲 Share all ${slides.length} slides` : `⬇️ Save all ${slides.length} slides`}
           </button>

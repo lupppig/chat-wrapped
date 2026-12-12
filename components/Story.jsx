@@ -123,9 +123,20 @@ export default function Story({ beats, theme, muted, onToggleMute, onDone, onClo
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
               </button>
             )}
-            <button aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={onToggleMute}>{muted ? '🔇' : '🔊'}</button>
-            <button aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? '▶' : '❚❚'}</button>
-            <button aria-label="Skip to sharing" onClick={onClose}>✕</button>
+            <button aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={onToggleMute}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {muted ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}
+              </svg>
+            </button>
+            <button aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {paused ? <path d="M7 4.5v15L19 12 7 4.5Z" /> : <path d="M8 5v14M16 5v14" />}
+              </svg>
+            </button>
+            <button aria-label="Skip to sharing" onClick={onClose}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
           </span>
         </div>
         <div key={beat.id} className="beat" aria-live="polite">

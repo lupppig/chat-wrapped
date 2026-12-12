@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { num, hourLabel, duration } from '@/lib/format';
+import { num, duration } from '@/lib/format';
 
 /** Counts up from 0 on mount. */
 export function Counter({ value, ms = 1400 }) {
@@ -37,7 +37,7 @@ export function SplitBar({ left, right, colors }) {
 }
 
 /** 24 bars; with two series they stack. */
-export function Clock({ series, colors }) {
+export function Clock({ series, colors, names }) {
   const max = Math.max(1, ...series[0].map((_, h) => series.reduce((a, s) => a + s[h], 0)));
   return (
     <div className="r" style={{ '--d': '.15s' }}>
@@ -50,7 +50,10 @@ export function Clock({ series, colors }) {
           </div>
         ))}
       </div>
-      <div className="clock-axis"><span>{hourLabel(0)}</span><span>6am</span><span>noon</span><span>6pm</span><span>11pm</span></div>
+      <div className="clock-axis"><span>midnight</span><span>6am</span><span>noon</span><span>6pm</span><span>11pm</span></div>
+      {names && names.length > 1 && (
+        <div className="clock-key">{names.map((n, k) => <span key={n}><i style={{ background: colors[k] }} />{n}</span>)}</div>
+      )}
     </div>
   );
 }

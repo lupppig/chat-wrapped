@@ -72,7 +72,7 @@ export default function IntroPreview({ onDemo }) {
       <div className="intro-side">
         <span className="badge">{label.emoji} {label.label} edition</span>
         <p className="lead" style={{ fontSize: 17 }}>Who texts first, who replies fastest, your biggest day, your inside jokes, and the awards nobody asked for.</p>
-        <button className="btn" onClick={onDemo}>▶ Watch the demo</button>
+        <button className="btn" style={{ whiteSpace: 'nowrap', paddingInline: 18, maxWidth: '100%' }} onClick={onDemo}>▶ Watch demo</button>
         <span className="small muted">Uses a made-up chat. With sound 🔊</span>
       </div>
     </section>

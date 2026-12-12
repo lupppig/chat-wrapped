@@ -51,7 +51,7 @@ function totalBeat(stats, label, extra) {
   };
 }
 
-function clockBeat(stats, series, colors, line) {
+function clockBeat(stats, series, colors, line, names) {
   if (stats.peakHour == null) return null;
   return {
     id: 'clock',
@@ -61,7 +61,7 @@ function clockBeat(stats, series, colors, line) {
         <h2 className="display big r" style={{ ...d(0.1), margin: '10px 0 18px' }}>
           Prime time: <span className="accent">{hourLabel(stats.peakHour)}</span>
         </h2>
-        <Clock series={series} colors={colors} />
+        <Clock series={series} colors={colors} names={names} />
         <p className="lead r" style={{ ...d(0.8), marginTop: 18 }}>{line}</p>
       </div>
     ),
@@ -315,7 +315,7 @@ function duoBeats({ stats, me, theme, chatName }) {
 
   beats.push(clockBeat(stats, B ? [A.hours, B.hours] : [A.hours], colors,
     t.nightShare >= 0.1 ? copy.nightLine(mode, { share: pct(t.nightShare) })
-      : stats.peakWeekday != null ? `${weekday(stats.peakWeekday)} is your day.` : ''));
+      : stats.peakWeekday != null ? `${weekday(stats.peakWeekday)} is your day.` : '', B ? [nA, nB] : null));
 
   beats.push(busiestBeat(stats, copy.busiestLine(mode)));
   beats.push(calendarBeat(stats, theme, copy.streakLine(mode)));
