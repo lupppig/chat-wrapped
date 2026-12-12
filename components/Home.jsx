@@ -1,9 +1,13 @@
 'use client';
-import { MODE_LIST } from '@/lib/themes';
-import { useEffect, useState } from 'react';
+// Home: the page opens on a demo story that is already playing.
+// Mode pills switch the story (and, with sound on, the music) live; one button starts the real thing.
+import { MODES, MODE_LIST } from '@/lib/themes';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import IntroPreview from './IntroPreview';
 import HowToVideo from './HowToVideo';
+import SlideShelf from './SlideShelf';
 import { detectPlatform } from './Upload';
+import { createMusic } from '@/lib/music';
 
 const HOME_BG = [
   'radial-gradient(60% 34% at 10% -4%, #ff4d8d77, transparent 70%)',
@@ -13,63 +17,120 @@ const HOME_BG = [
   '#120a1f',
 ].join(', ');
 
+const CTA = {
+  couples: 'Wrap me and bae',
+  besties: 'Wrap me and my bestie',
+  squad: 'Wrap the group chat',
+  family: 'Wrap the family chat',
+};
+
+// In January and February people are still wrapping last year.
+const wrapYear = () => { const d = new Date(); return d.getMonth() < 2 ? d.getFullYear() - 1 : d.getFullYear(); };
+
 export default function Home({ onPick, onDemo, error }) {
   const [platform, setPlatform] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const [shown, setShown] = useState('couples');
+  const [sound, setSound] = useState(false);
+  const music = useRef(null);
+  const active = picked ?? shown;
+  const theme = MODES[active];
+
   useEffect(() => { setPlatform(detectPlatform()); }, []);
+  useEffect(() => {
+    const vis = () => (document.hidden ? music.current?.pause() : music.current?.resume());
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); music.current?.close(); };
+  }, []);
+
+  // Music only ever starts from a tap (browsers need one), so it lives in the handlers.
+  const playStyle = (id) => {
+    if (music.current?.style === id) return;
+    music.current?.close();
+    const m = createMusic(id);
+    m.style = id;
+    m.start();
+    music.current = m;
+  };
+  const pick = (id) => {
+    setPicked(id);
+    if (sound) playStyle(id);
+  };
+  const toggleSound = () => {
+    if (sound) { music.current?.close(); music.current = null; setSound(false); return; }
+    setSound(true);
+    setPicked(active); // stop cycling, so the music and the story stay together
+    playStyle(active);
+  };
+  const leave = (fn) => { music.current?.close(); music.current = null; fn(); };
+  const onShow = useCallback((id) => setShown(id), []);
+
   return (
-    <main className="screen" style={{ background: HOME_BG }}>
-      <div className="col">
-        <div className="top-bar">
+    <main className="home" style={{ background: HOME_BG }}>
+      <section className="stage">
+        <div className="stage-top">
           <div className="brand"><img src="/icon.svg" alt="" /> Chat Wrapped</div>
+          <button className="sound-btn" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Turn music off' : 'Turn music on'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+              {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+            </svg>
+            <span>{sound ? 'Music on' : 'Music'}</span>
+          </button>
         </div>
 
-        {error && <div className="error" role="alert">{error}</div>}
+        <IntroPreview mode={picked} onShow={onShow} onOpen={(id) => leave(() => onDemo(id))} />
 
-        <section className="hero r">
-          <h1 className="display">Your chats,<br />wrapped.</h1>
-          <p>Relive the year with your partner, your bestie, your squad or your family, then post it to your Status.</p>
-        </section>
+        <div className="stage-panel">
+          {error && <div className="error" role="alert">{error}</div>}
+          <h1 className="display">
+            <span suppressHydrationWarning>{wrapYear()}</span> don wrap.<br />Who carry the chat?
+          </h1>
+          <p className="stage-sub">Your chat with bae, your bestie, the squad or the family, turned into a story you go post for Status.</p>
+          <div className="modepick" role="group" aria-label="Who are you wrapping?">
+            {MODE_LIST.map((m) => (
+              <button key={m.id} aria-pressed={active === m.id} onClick={() => pick(m.id)}
+                style={active === m.id ? { background: m.accent } : undefined}>
+                <span className="e" aria-hidden="true">{m.emoji}</span>
+                <span className="txt"><span className="l">{m.label}</span><span className="t">{m.tagline}</span></span>
+              </button>
+            ))}
+          </div>
+          <button className="btn block stage-cta" style={{ '--accent': theme.accent }} onClick={() => leave(() => onPick(active))}>
+            {CTA[active]} →
+          </button>
+        </div>
+      </section>
 
-        <div className="badges r" style={{ '--d': '.1s' }}>
-          <span className="badge">🔒 Never leaves your phone</span>
-          <span className="badge">📱 iPhone &amp; Android</span>
-          <span className="badge">✨ Made for Status &amp; Stories</span>
+      <section className="more">
+        <div className="strip">
+          <article className="card">
+            <h2 className="kicker">🔒 E no dey leave your phone</h2>
+            <p>Your phone reads the chat by itself. Nothing gets uploaded, nothing gets saved, and everything is forgotten once you close the page.</p>
+          </article>
+
+          <article className="card">
+            <h2 className="kicker">📲 How to export am</h2>
+            {platform && <HowToVideo platform={platform} />}
+          </article>
+
+          <article className="card">
+            <h2 className="kicker">👀 Wetin you go see</h2>
+            <SlideShelf />
+            <p>Who texts first, who replies fastest, your biggest day, your inside jokes, and the awards nobody asked for.</p>
+          </article>
+
+          <article className="card">
+            <h2 className="kicker">🎬 Post am for Status</h2>
+            <p>Share the whole story as a video with music, as photos, one slide at a time, or as a link your person can open and watch.</p>
+          </article>
         </div>
 
-        <IntroPreview onDemo={onDemo} />
-
-        <h2 className="kicker" style={{ marginTop: 10 }}>Who are you wrapping?</h2>
-        <div className="modes">
-          {MODE_LIST.map((m, i) => (
-            <button key={m.id} className="mode r" onClick={() => onPick(m.id)}
-              style={{ '--d': `${0.15 + i * 0.06}s`, background: `linear-gradient(150deg, ${m.glow[0]}cc, ${m.glow[1]}99), ${m.base}`, color: '#fff' }}>
-              <span className="e" aria-hidden="true">{m.emoji}</span>
-              <span>
-                <span className="l" style={{ display: 'block' }}>{m.label}</span>
-                <span className="t" style={{ display: 'block' }}>{m.tagline}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <section className="card" style={{ marginTop: 6, '--accent': '#ff7aa8' }}>
-          <h2 className="kicker" style={{ margin: '0 0 14px' }}>How to export your WhatsApp chat</h2>
-          {platform && <HowToVideo platform={platform} />}
-        </section>
-
-        <section className="card">
-          <h2 className="kicker" style={{ margin: '0 0 14px' }}>How it works</h2>
-          <ol className="steps" style={{ '--accent': '#fff' }}>
-            <li>Export a chat from WhatsApp. It takes about 20 seconds.</li>
-            <li>Open it here. Your phone reads it. Nothing is uploaded, nothing is saved.</li>
-            <li>Watch your story, then share it to your Status or the chat as a video or photos.</li>
-          </ol>
-        </section>
-
-        <p className="small muted center" style={{ marginTop: 8 }}>
+        <p className="small muted center foot">
           Not affiliated with WhatsApp or Meta. Your chat is read on this device only and forgotten when you close the page.
         </p>
-      </div>
+        <p className="dedication center">Inspired by my lovely girlfriend, <b>Jenny</b> 💞</p>
+      </section>
     </main>
   );
 }

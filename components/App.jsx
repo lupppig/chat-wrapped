@@ -105,10 +105,11 @@ export default function App() {
     } catch (err) { fail(err, 'setup'); }
   };
 
-  // Demo: a made-up chat, straight to the pack. Couples look by default.
-  const onDemo = () => {
-    const d = demoStats(false);
-    setModeId('couples');
+  // Demo: a made-up chat, straight to the pack, in whichever mode the home page was showing.
+  const onDemo = (id = 'couples') => {
+    const mode = id in MODES ? id : 'couples';
+    const d = demoStats(mode === 'squad' || mode === 'family');
+    setModeId(mode);
     setLoaded({ chatName: d.chatName, demo: true });
     setStats(d.stats);
     setMe(d.me);
