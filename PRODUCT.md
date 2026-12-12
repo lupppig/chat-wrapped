@@ -8,14 +8,14 @@ web
 
 ## Users
 
-Anyone on WhatsApp, worldwide. The core user is a person in a close relationship who wants a fun look back at a chat that matters to them:
+Naija-first: young Nigerians at home and in the diaspora. Naija humour and Pidgin are core to the brand, not a bonus. The core user is a person in a close relationship who wants a fun look back at a chat that matters to them:
 
 - **Couples**: partners looking back at their year of texting.
 - **Besties**: two friends.
 - **Squads**: group chats of friends.
 - **Family**: family group chats.
 
-The usual moment: someone on their phone, often late in the year or around Valentine's Day, exports a chat from WhatsApp and wants a story to watch, laugh at and post to their WhatsApp Status or send back to the chat. Nigerian flavour (Pidgin words, Naija jokes) is a welcome bonus, not the identity.
+The usual moment: someone on their phone, often late in the year or around Valentine's Day, exports a chat from WhatsApp and wants a story to watch, laugh at and post to their WhatsApp Status or send back to the chat.
 
 ## Product Purpose
 
@@ -66,7 +66,7 @@ Everything happens on the user's phone. The chat is read and analysed in the bro
 
 **Name:** Chat Wrapped. It is not affiliated with WhatsApp and must not use WhatsApp's branding or copy its screens.
 
-**Voice:** short, cheeky and confident, with the humour set per mode.
+**Voice:** short, cheeky and confident, with Naija vibes throughout (Pidgin, local references). The humour is set per mode.
 - **Couples:** bold adult humour is welcome (flirty, suggestive, "go harder"), but never explicit.
 - **Besties and squads:** roasting.
 - **Family:** always clean and wholesome. No spicy awards or jokes.

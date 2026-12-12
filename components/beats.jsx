@@ -160,7 +160,7 @@ function afterDarkBeat(stats, me) {
             </div>
           ))}
         </div>
-        <p className="small muted r" style={{ ...d(2.2), marginTop: 16 }}>Only on your phone. It goes on a share image only if you turn on Spicy. 🤫</p>
+        <p className="small muted r" style={{ ...d(2.2), marginTop: 16 }}>Only you can see this. It&apos;s only shared if you turn on 🌶️ Spicy. 🤫</p>
       </div>
     ),
   };
@@ -183,7 +183,7 @@ function signatureBeat(stats, title) {
             </div>
           ))}
         </div>
-        <p className="small muted r" style={{ ...d(1.8), marginTop: 22 }}>Only you can see this. It&apos;s not on the share card unless you turn on Spicy.</p>
+        <p className="small muted r" style={{ ...d(1.8), marginTop: 22 }}>Only you can see this. It&apos;s only shared if you turn on 🌶️ Spicy.</p>
       </div>
     ),
   };

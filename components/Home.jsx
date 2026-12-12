@@ -13,7 +13,7 @@ const HOME_BG = [
   '#120a1f',
 ].join(', ');
 
-export default function Home({ onPick, onDemo }) {
+export default function Home({ onPick, onDemo, error }) {
   const [platform, setPlatform] = useState(null);
   useEffect(() => { setPlatform(detectPlatform()); }, []);
   return (
@@ -22,6 +22,8 @@ export default function Home({ onPick, onDemo }) {
         <div className="top-bar">
           <div className="brand"><img src="/icon.svg" alt="" /> Chat Wrapped</div>
         </div>
+
+        {error && <div className="error" role="alert">{error}</div>}
 
         <section className="hero r">
           <h1 className="display">Your chats,<br />wrapped.</h1>
@@ -60,7 +62,7 @@ export default function Home({ onPick, onDemo }) {
           <ol className="steps" style={{ '--accent': '#fff' }}>
             <li>Export a chat from WhatsApp. It takes about 20 seconds.</li>
             <li>Open it here. Your phone reads it. Nothing is uploaded, nothing is saved.</li>
-            <li>Tap through your story, then share your card to Status or Stories.</li>
+            <li>Watch your story, then share it to your Status or the chat as a video or photos.</li>
           </ol>
         </section>
 

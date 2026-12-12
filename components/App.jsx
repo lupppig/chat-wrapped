@@ -4,6 +4,7 @@ import { MODES, themeBg } from '@/lib/themes';
 import { createAnalyzer } from '@/lib/worker/client';
 import { createMusic } from '@/lib/music';
 import { demoStats } from '@/lib/demo';
+import { hasStoryLink, readStoryLink } from '@/lib/share/link';
 import Home from './Home';
 import Upload from './Upload';
 import Setup from './Setup';
@@ -114,18 +115,40 @@ export default function App() {
     setStep('pack');
   };
 
+  // Opened from a "send the story" link: play the sender's story straight away.
+  useEffect(() => {
+    if (!hasStoryLink(window.location.hash)) return;
+    readStoryLink(window.location.hash).then((s) => {
+      if (!s) { setError('That story link is broken or incomplete. Ask for it again, or make your own below.'); return; }
+      const [a, b] = s.stats.people;
+      // In a two-person chat the receiver is the other person, so the story can say "you" to them.
+      const viewer = !s.stats.isGroup && s.from && a && b ? (a.key === s.from.k ? b.key : a.key) : null;
+      setModeId(s.modeId in MODES ? s.modeId : 'couples');
+      setLoaded({ chatName: s.chatName, shared: { from: s.from?.n ?? null, spicy: s.spicy } });
+      setStats(s.stats);
+      setMe(viewer);
+      setStep('pack');
+    });
+  }, []);
+
   const startOver = () => {
+    if (hasStoryLink(window.location.hash)) window.history.replaceState(null, '', window.location.pathname);
     music.current?.stop();
     analyzer.current?.forget();
     setLoaded(null); setScan(null); setStats(null); setMe(null); setError(null);
     setStep('home');
   };
 
-  const beats = useMemo(() => (stats ? buildBeats({ stats, me, theme, chatName: loaded?.chatName }) : []), [stats, me, theme, loaded]);
+  const beats = useMemo(() => {
+    if (!stats) return [];
+    const all = buildBeats({ stats, me, theme, chatName: loaded?.chatName });
+    // A shared story without Spicy never shows the private screens.
+    return loaded?.shared && !loaded.shared.spicy ? all.filter((b) => !b.slide?.private) : all;
+  }, [stats, me, theme, loaded]);
   const bg = themeBg(theme, 0);
 
   if (step === 'home') {
-    return <Home onPick={(id) => { setModeId(id); setStep('upload'); }} onDemo={onDemo} />;
+    return <Home onPick={(id) => { setModeId(id); setStep('upload'); }} onDemo={onDemo} error={error} />;
   }
 
   return (
@@ -148,7 +171,7 @@ export default function App() {
       )}
 
       {step === 'pack' && stats && (
-        <PackRip theme={theme} stats={stats} me={me} chatName={loaded?.chatName} onOpen={() => setStep('story')} onFirstTap={startMusic} />
+        <PackRip theme={theme} stats={stats} me={me} chatName={loaded?.chatName} from={loaded?.shared?.from} onOpen={() => setStep('story')} onFirstTap={startMusic} />
       )}
 
       {step === 'story' && (
@@ -157,7 +180,7 @@ export default function App() {
       )}
 
       {step === 'share' && stats && (
-        <ShareScreen theme={theme} stats={stats} me={me} chatName={loaded?.chatName} beats={beats}
+        <ShareScreen theme={theme} stats={stats} me={me} chatName={loaded?.chatName} beats={beats} shared={loaded?.shared}
           muted={muted} onToggleMute={toggleMute} music={music}
           onReplay={() => { startMusic(); setStep('story'); }} onStartOver={startOver} />
       )}

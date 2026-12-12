@@ -4,8 +4,10 @@ import { drawCard, canvasToFile, cardTitle } from '@/lib/share/card';
 import { slideToFile } from '@/lib/share/slides';
 import { recordStory, videoSupport, videoSlides, SECONDS_PER_SLIDE } from '@/lib/share/video';
 import { shareFiles, canShareFiles, downloadFile } from '@/lib/share/share';
+import { makeStoryLink } from '@/lib/share/link';
+import { shortName } from '@/lib/format';
 
-export default function ShareScreen({ theme, stats, me, chatName, beats, muted, onToggleMute, music, onReplay, onStartOver }) {
+export default function ShareScreen({ theme, stats, me, chatName, beats, shared, muted, onToggleMute, music, onReplay, onStartOver }) {
   const [spicy, setSpicy] = useState(false);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -45,6 +47,30 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
 
   useEffect(() => { setMp4(!!videoSupport()); }, []);
 
+  // The playable story as a link, made ahead of time so Share works straight from the tap on iPhone.
+  const [link, setLink] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setLink(null);
+    makeStoryLink({ stats, modeId: theme.id, chatName, me, spicy, origin: window.location.origin })
+      .then((l) => { if (alive) setLink(l); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [stats, theme, chatName, me, spicy]);
+
+  const linkText = theme.id === 'couples' ? 'I wrapped our chat 😏 Watch our story:' : stats.isGroup ? 'I wrapped the group chat 😂 Watch our story:' : 'I wrapped our chat 😂 Watch our story:';
+  const sendLink = async () => {
+    if (!link) return;
+    if (navigator.share) {
+      try { await navigator.share({ text: `${linkText} ${link}` }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${linkText} ${link}`)}`, '_blank', 'noopener');
+  };
+  const copyLink = async () => {
+    if (!link) return;
+    try { await navigator.clipboard.writeText(link); flash('Link copied. Paste it in any chat.'); } catch { flash('Couldn\'t copy. Use Send instead.'); }
+  };
+
   // Every slide as an image (private ones only in Spicy).
   useEffect(() => {
     let alive = true;
@@ -76,7 +102,7 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
     music?.current?.setMuted(true); // the video has its own soundtrack
     recordStory({ beats, theme, host: window.location.host, onProgress: setProgress, full, spicy })
       .then((f) => setVideo({ file: f, url: URL.createObjectURL(f), full }))
-      .catch(() => flash('Couldn\'t make the video on this phone. Share the slides instead 👇'))
+      .catch(() => flash('Couldn\'t make a video on this phone. Share your story as photos instead.'))
       .finally(() => { setRecording(false); music?.current?.setMuted(wasMuted); });
   };
 
@@ -86,6 +112,8 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
   };
 
   const shareLabel = canShare ? 'Share' : 'Save';
+  const expected = beats.filter((x) => x.slide && (spicy || !x.slide.private)).length;
+  const slidesReady = slides.length > 1 && slides.length >= expected;
   const secs = (full) => Math.round(videoSlides(beats, { full, spicy }).length * SECONDS_PER_SLIDE + 3);
   const fullSeconds = secs(true);
   const statusSeconds = secs(false);
@@ -101,7 +129,23 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
         </span>
       </div>
 
-      <h1 className="display mid center">Your story is ready</h1>
+      <h1 className="display mid center">{shared ? 'That was your story' : 'Your story is ready'}</h1>
+
+      {shared && (
+        <section className="card center">
+          <p className="lead" style={{ fontSize: 17 }}>{shared.from ? `${shortName(shared.from)} made this from your chat. ` : ''}Make one for your own chats. It never leaves your phone.</p>
+          <button className="btn block" style={{ marginTop: 12 }} onClick={onStartOver}>🎁 Make my own</button>
+        </section>
+      )}
+
+      <section className="card">
+        <h2 className="kicker" style={{ margin: 0 }}>💌 Send the story</h2>
+        <p className="small muted" style={{ margin: '10px 0 14px' }}>
+          A link that plays the whole story, with music, on their phone. Only the numbers travel in it, never your messages{spicy ? '' : ' or most used words'}. Nothing is saved online.
+        </p>
+        <button className="btn block" disabled={!link} onClick={sendLink}>{link ? '💌 Send the story to someone' : 'Preparing your link…'}</button>
+        <button className="btn ghost block" style={{ marginTop: 10 }} disabled={!link} onClick={copyLink}>🔗 Copy link</button>
+      </section>
 
       {/* ---------- Story video ---------- */}
       <section className="card">
@@ -117,12 +161,10 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
             <p className="small muted" style={{ margin: '10px 0 14px' }}>Your whole story as one video with music. Post it to your Status or send it to the chat.</p>
             <button className="btn block" onClick={() => makeVideo(true)}>🎬 Make the full story video (~{fullSeconds}s)</button>
             {hasCut && <button className="btn ghost block" style={{ marginTop: 10 }} onClick={() => makeVideo(false)}>⚡ Make a short Status cut (~{statusSeconds}s)</button>}
-            {slides.length > 1 && (
-              <button className="btn ghost block" style={{ marginTop: 10 }} onClick={async () => done(await shareFiles(slides.map((x) => x.file)))}>
-                {canShare ? `🖼️ Share the full story as ${slides.length} photos` : `⬇️ Save the full story as ${slides.length} photos`}
-              </button>
-            )}
-            {!spicy && <p className="small muted" style={{ marginTop: 10 }}>Turn on 🌶️ Spicy below to include the private slides.</p>}
+            <button className="btn ghost block" style={{ marginTop: 10 }} disabled={!slidesReady} onClick={async () => done(await shareFiles(slides.map((x) => x.file)))}>
+              {!slidesReady ? `Preparing photos… ${slides.length}/${expected}` : canShare ? `🖼️ Share the full story as ${slides.length} photos` : `⬇️ Save the full story as ${slides.length} photos`}
+            </button>
+            {!spicy && <p className="small muted" style={{ marginTop: 10 }}>Your most used words{theme.id === 'couples' ? ' and After dark are' : ' are'} left out. Turn on 🌶️ Spicy below to include them.</p>}
           </>
         )}
         {recording && (
@@ -154,7 +196,7 @@ export default function ShareScreen({ theme, stats, me, chatName, beats, muted, 
         <button aria-pressed={spicy} onClick={() => setSpicy(true)}>🌶️ Spicy</button>
       </div>
       <p className="small muted center" style={{ marginTop: -6 }}>
-        {spicy ? 'Spicy adds your secret word' + (theme.showLove ? ' and "I love you" count.' : '.') : 'Safe shows only fun numbers. Nothing private.'}
+        {spicy ? `Spicy adds your most used words${theme.id === 'couples' ? ', After dark and your "I love you" count' : ''} to everything you share.` : 'Safe shares only the fun numbers. Nothing private.'}
       </p>
 
       <button className="btn block" disabled={!file} onClick={async () => done(await shareFiles([file]))}>

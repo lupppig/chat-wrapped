@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { who } from '@/lib/format';
+import { who, shortName } from '@/lib/format';
 
 const RIPS = 3;
 
@@ -14,7 +14,7 @@ export function titleFor(stats, me, chatName) {
   return you ? `You & ${who(other, me)}` : `${who(a)} & ${who(b)}`;
 }
 
-export default function PackRip({ theme, stats, me, chatName, onOpen, onFirstTap }) {
+export default function PackRip({ theme, stats, me, chatName, from, onOpen, onFirstTap }) {
   const [rips, setRips] = useState(0);
   const [shake, setShake] = useState(0);
   const [open, setOpen] = useState(false);
@@ -53,6 +53,7 @@ export default function PackRip({ theme, stats, me, chatName, onOpen, onFirstTap
 
   return (
     <div className="col" style={{ flex: 1 }}>
+      {from && <p className="center lead r" style={{ marginTop: 12 }}><b>{shortName(from)}</b> sent you your story 💌</p>}
       <div className="pack-wrap">
         <div role="button" tabIndex={0} aria-label="Unwrap your story"
           className={`pack${shake ? (shake % 2 ? ' shake' : ' shake2') : ''}${open ? ' open' : ''}`}
